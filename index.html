@@ -726,8 +726,9 @@ function cached(key,ttlMin,fetcher){
     set("best",best,"Longest streak (days)","#e03a2f");
   }
   const level=n=>n===0?0:n<3?1:n<6?2:n<10?3:4;
-  fetch(`https://github-contributions-api.jogruber.de/v4/${U}?y=last`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
-    renderHeat(d.contributions.slice().sort((a,b)=>a.date<b.date?-1:1),"last 12 months");
+  fetch("stats.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(!j.contributions||!j.contributions.length)throw 0;return j.contributions})
+  .catch(()=>fetch(`https://github-contributions-api.jogruber.de/v4/${U}?y=last`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>d.contributions)).then(c=>{
+    renderHeat(c.slice().sort((a,b)=>a.date<b.date?-1:1),"last 12 months");
   }).catch(()=>{
     // fallback: last ~90 days from public events
     Promise.all([1,2,3].map(p=>gh(`/users/${U}/events/public?per_page=100&page=${p}`).catch(()=>[]))).then(pages=>{
@@ -747,6 +748,7 @@ function cached(key,ttlMin,fetcher){
   $("lcLink").href=`https://leetcode.com/u/${u}/`;
   if(!u||u.startsWith("YOUR_")){$("lcTotal").textContent="N/A";$("lcNote").textContent="Set leetcodeUser in CONFIG";return}
   const tryApis=[
+    ()=>fetch("stats.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{const l=j.leetcode;if(!l||l.total==null)throw 0;return{t:l.total,e:l.easy,m:l.medium,h:l.hard,rank:l.ranking}}),
     ()=>fetch(`https://leetcode-stats-api.herokuapp.com/${u}`).then(r=>r.json()).then(d=>{if(d.status&&d.status!=="success")throw 0;return{t:d.totalSolved,e:d.easySolved,m:d.mediumSolved,h:d.hardSolved,rank:d.ranking}}),
     ()=>fetch(`https://alfa-leetcode-api.onrender.com/${u}/solved`).then(r=>r.json()).then(d=>{if(d.solvedProblem==null)throw 0;return{t:d.solvedProblem,e:d.easySolved,m:d.mediumSolved,h:d.hardSolved}})
   ];
