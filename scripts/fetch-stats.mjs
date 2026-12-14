@@ -39,8 +39,37 @@ async function contributions() {
   return weeks.flatMap(w => w.contributionDays).map(d => ({ date: d.date, count: d.contributionCount, level: lvl[d.contributionLevel] ?? 0 }));
 }
 
+// PRs by other people that I reviewed OR commented on (union, de-duplicated).
+async function reviewed() {
+  if (!TOKEN) throw new Error("no GH_TOKEN");
+  const own = process.env.EXCLUDE_OWN === "false" ? "" : ` -user:${GH_USER}`;
+  const gql = `query($q:String!,$after:String){ search(query:$q,type:ISSUE,first:100,after:$after){ pageInfo{hasNextPage endCursor} nodes{ ... on PullRequest{ id } } } }`;
+  async function ids(q) {
+    const set = new Set(); let after = null;
+    for (let page = 0; page < 10; page++) {
+      const r = await fetch("https://api.github.com/graphql", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json", "User-Agent": "portfolio-stats" },
+        body: JSON.stringify({ query: gql, variables: { q, after } }),
+      });
+      if (!r.ok) throw new Error("GitHub HTTP " + r.status);
+      const j = await r.json();
+      const s = j?.data?.search;
+      if (!s) throw new Error("no search: " + JSON.stringify(j.errors || j).slice(0, 200));
+      s.nodes.forEach(n => n?.id && set.add(n.id));
+      if (!s.pageInfo.hasNextPage) break;
+      after = s.pageInfo.endCursor;
+    }
+    return set;
+  }
+  const a = await ids(`is:pr reviewed-by:${GH_USER} -author:${GH_USER}${own}`);
+  const b = await ids(`is:pr commenter:${GH_USER} -author:${GH_USER}${own}`);
+  const all = new Set([...a, ...b]);
+  return { total: all.size, reviewedOnly: a.size, commentedOnly: b.size };
+}
+
 // Each part is independent: if one fails, the previous value stays.
-for (const [key, fn] of [["leetcode", leetcode], ["contributions", contributions]]) {
+for (const [key, fn] of [["leetcode", leetcode], ["contributions", contributions], ["reviewed", reviewed]]) {
   try { out[key] = await fn(); console.log("updated", key); }
   catch (e) { console.warn("kept old", key, "-", e.message); }
 }

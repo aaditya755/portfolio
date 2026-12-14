@@ -650,7 +650,7 @@ function cached(key,ttlMin,fetcher){
   const gh=p=>cached("gh_"+p,15,()=>fetch("https://api.github.com"+p,{headers:{Accept:"application/vnd.github+json"}}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}));
   const S=(q,n)=>gh(`/search/issues?q=${encodeURIComponent(q)}&per_page=${n}&sort=updated&order=desc`);
   const ORDER=[["merged","Merged PRs","#e03a2f"],["open","Open PRs","#f28a1e"],["issues","Issues opened","#8a63d2"],["repos","Projects contributed to","#2b86d6"],
-    ["total","Contributions","#2fa461"],["cur","Current streak (days)","#f28a1e"],["best","Longest streak (days)","#e03a2f"],["reviewed","PRs reviewed by me","#2b86d6"],
+    ["total","Contributions","#2fa461"],["cur","Current streak (days)","#f28a1e"],["best","Longest streak (days)","#e03a2f"],["reviewed","PRs reviewed &amp; commented","#2b86d6"],
     ["repoCount","Public repos","#2fa461"],["followers","Followers","#2aa5a5"]];
   $("ghTiles").innerHTML=ORDER.map(([k,l,c])=>`<div class="card tile reveal in" style="--c:${c}"><div class="v" id="t_${k}">-</div><div class="k">${l}</div></div>`).join("");
   const colors=["#e03a2f","#f28a1e","#2b86d6","#2fa461","#8a63d2","#e8b22e","#ff7aa8","#2aa5a5"];
@@ -689,7 +689,17 @@ function cached(key,ttlMin,fetcher){
   });
 
   S(`author:${U} is:pr is:open${own}`,1).then(d=>set("open",d.total_count,"Open PRs","#f28a1e")).catch(()=>{});
-  S(`is:pr reviewed-by:${U} -author:${U}${own}`,1).then(d=>set("reviewed",d.total_count)).catch(()=>{$("t_reviewed").textContent="?"});
+  /* PRs reviewed = PRs by others where I submitted a review OR left a comment (de-duplicated).
+     Prefer the authenticated count from stats.json (updated by the Action); else count live. */
+  const pages=q=>{const u=pg=>gh(`/search/issues?q=${encodeURIComponent(q)}&per_page=100&page=${pg}`);
+    return u(1).then(f=>{const more=[];for(let pg=2;pg<=Math.min(3,Math.ceil(f.total_count/100));pg++)more.push(u(pg).catch(()=>({items:[]})));
+      return Promise.all(more).then(r=>({items:[f,...r].flatMap(x=>x.items||[]),total:f.total_count||0}))})};
+  const liveReviewed=()=>Promise.all([
+      pages(`is:pr reviewed-by:${U} -author:${U}${own}`),
+      pages(`is:pr commenter:${U} -author:${U}${own}`)])
+    .then(([a,b])=>{const ids=new Set([...a.items,...b.items].map(p=>p.html_url));return Math.max(ids.size,a.total,b.total)});
+  fetch("stats.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(!j.reviewed||j.reviewed.total==null)throw 0;return j.reviewed.total})
+    .catch(liveReviewed).then(n=>set("reviewed",n)).catch(()=>{$("t_reviewed").textContent="?"});
   S(`author:${U} is:issue${own}`,1).then(d=>set("issues",d.total_count,"Issues opened","#8a63d2")).catch(()=>{});
 
   /* profile + languages */
