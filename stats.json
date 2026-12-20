@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19T20:37:47.195Z",
+ "updated": "2026-12-20T02:28:52.388Z",
  "leetcode": {
   "total": 28,
   "easy": 20,
@@ -8,41 +8,6 @@
   "ranking": 3975360
  },
  "contributions": [
-  {
-   "date": "2025-12-14",
-   "count": 0,
-   "level": 0
-  },
-  {
-   "date": "2025-12-15",
-   "count": 0,
-   "level": 0
-  },
-  {
-   "date": "2025-12-16",
-   "count": 0,
-   "level": 0
-  },
-  {
-   "date": "2025-12-17",
-   "count": 0,
-   "level": 0
-  },
-  {
-   "date": "2025-12-18",
-   "count": 0,
-   "level": 0
-  },
-  {
-   "date": "2025-12-19",
-   "count": 0,
-   "level": 0
-  },
-  {
-   "date": "2025-12-20",
-   "count": 0,
-   "level": 0
-  },
   {
    "date": "2025-12-21",
    "count": 0,
@@ -1862,6 +1827,11 @@
    "date": "2026-12-19",
    "count": 5,
    "level": 1
+  },
+  {
+   "date": "2026-12-20",
+   "count": 0,
+   "level": 0
   }
  ],
  "reviewed": {
